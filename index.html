@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wax Seal Studio — Photorealistic Seal Generator</title>
+    <meta name="description" content="Create stunning photorealistic wax seals with custom monograms, premium colors, and elegant calligraphy fonts.">
+
+    <!-- Google Font: Inter for UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- opentype.js — parse TTF fonts at runtime -->
+    <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+
+    <!-- Three.js import map -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- ========== PREVIEW AREA ========== -->
+        <main class="preview-area" id="preview-area">
+            <div class="canvas-wrapper" id="canvas-wrapper">
+                <canvas id="seal-canvas"></canvas>
+                <div class="loading-overlay" id="loading-overlay">
+                    <div class="spinner"></div>
+                    <span>Loading fonts…</span>
+                </div>
+            </div>
+            <p class="canvas-hint">Drag to rotate &bull; Scroll to zoom &bull; Double-click to reset</p>
+        </main>
+
+        <!-- ========== CONTROLS PANEL ========== -->
+        <aside class="controls-panel" id="controls-panel">
+            <header class="panel-header">
+                <h1>Wax Seal Studio</h1>
+                <p class="subtitle">Photorealistic Generator</p>
+            </header>
+
+            <!-- Text Input -->
+            <section class="control-section" id="section-text">
+                <label class="control-label" for="text-input">Monogram Text</label>
+                <input type="text" id="text-input" class="text-input" value="A&N" maxlength="12" spellcheck="false" autocomplete="off">
+            </section>
+
+            <!-- Font Selection -->
+            <section class="control-section" id="section-font">
+                <label class="control-label" for="font-select">Font Family</label>
+                <select id="font-select" class="select-input">
+                    <option value="GreatVibes-Regular" selected>Great Vibes</option>
+                    <option value="PinyonScript-Regular">Pinyon Script</option>
+                    <option value="Allura-Regular">Allura</option>
+                    <option value="AlexBrush-Regular">Alex Brush</option>
+                    <option value="MonsieurLaDoulaise-Regular">Monsieur La Doulaise</option>
+                    <option value="VIVALDII">Vivaldi</option>
+                </select>
+            </section>
+
+            <!-- Font Size -->
+            <section class="control-section" id="section-size">
+                <label class="control-label">
+                    Font Size <span class="value-display" id="font-size-value">78</span>
+                </label>
+                <input type="range" id="font-size" class="range-slider" min="20" max="100" value="78" step="1">
+            </section>
+
+            <!-- Wax Color -->
+            <section class="control-section" id="section-color">
+                <label class="control-label">Wax Color</label>
+                <div class="color-swatches" id="color-swatches">
+                    <button class="swatch active" data-color="#8B1A1A" style="background:#8B1A1A" title="Classic Red"></button>
+                    <button class="swatch" data-color="#B8860B" style="background:#B8860B" title="Royal Gold"></button>
+                    <button class="swatch" data-color="#E8DCC8" style="background:#E8DCC8" title="Ivory"></button>
+                    <button class="swatch" data-color="#F0EBE0" style="background:#F0EBE0" title="Pearl White"></button>
+                    <button class="swatch" data-color="#1B2A4A" style="background:#1B2A4A" title="Midnight Navy"></button>
+                    <button class="swatch" data-color="#2D5A27" style="background:#2D5A27" title="Forest Green"></button>
+                    <button class="swatch" data-color="#B76E79" style="background:#B76E79" title="Rose Gold"></button>
+                    <button class="swatch" data-color="#2C2C2C" style="background:#2C2C2C" title="Obsidian"></button>
+                    <button class="swatch" data-color="#C9A84C" style="background:#C9A84C" title="Champagne"></button>
+                    <button class="swatch" data-color="#8B6F7E" style="background:#8B6F7E" title="Dusty Mauve"></button>
+                    <button class="swatch" data-color="#87AE73" style="background:#87AE73" title="Sage"></button>
+                    <button class="swatch" data-color="#B87333" style="background:#B87333" title="Copper"></button>
+                </div>
+                <div class="custom-color-row">
+                    <label class="small-label" for="custom-color">Custom</label>
+                    <input type="color" id="custom-color" class="color-picker" value="#8B1A1A">
+                </div>
+            </section>
+
+            <!-- Seal Shape -->
+            <section class="control-section" id="section-shape">
+                <label class="control-label">Seal Shape</label>
+                <div class="btn-group" id="shape-group">
+                    <button class="toggle-btn active" data-value="circle">Circle</button>
+                    <button class="toggle-btn" data-value="oval">Oval</button>
+                    <button class="toggle-btn" data-value="hexagon">Hexagon</button>
+                </div>
+            </section>
+
+            <!-- Emboss Depth -->
+            <section class="control-section" id="section-emboss">
+                <label class="control-label">
+                    Emboss Depth <span class="value-display" id="emboss-value">5</span>
+                </label>
+                <input type="range" id="emboss-depth" class="range-slider" min="1" max="8" value="5" step="1">
+            </section>
+
+            <!-- Border Style -->
+            <section class="control-section" id="section-border">
+                <label class="control-label" for="border-style">Border Style</label>
+                <select id="border-style" class="select-input">
+                    <option value="double" selected>Double Ring</option>
+                    <option value="single">Single Ring</option>
+                    <option value="triple">Triple Ring</option>
+                    <option value="none">No Border</option>
+                </select>
+            </section>
+
+            <!-- Surface Finish -->
+            <section class="control-section" id="section-finish">
+                <label class="control-label">Surface Finish</label>
+                <div class="btn-group" id="finish-group">
+                    <button class="toggle-btn" data-value="matte">Matte</button>
+                    <button class="toggle-btn active" data-value="semi-gloss">Semi-Gloss</button>
+                    <button class="toggle-btn" data-value="glossy">Glossy</button>
+                </div>
+            </section>
+
+            <!-- Export Buttons -->
+            <section class="export-section" id="section-export">
+                <button id="export-png" class="export-btn primary-btn">
+                    <span class="btn-icon">⬇</span> Download PNG
+                </button>
+                <button id="export-svg" class="export-btn secondary-btn">
+                    <span class="btn-icon">⬇</span> Download SVG
+                </button>
+            </section>
+        </aside>
+    </div>
+
+    <!-- Main Engine -->
+    <script type="module" src="main.js"></script>
+</body>
+</html>
